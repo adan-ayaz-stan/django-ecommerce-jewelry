@@ -1,0 +1,41 @@
+# Core Django & API
+Django==5.0.9
+djangorestframework==3.15.2
+djangorestframework-simplejwt==5.3.0
+
+# Database & Caching
+psycopg2-binary==2.9.9
+redis==5.0.1
+django-redis==5.4.0
+
+# Background Tasks
+celery==5.3.4
+django-celery-beat==2.6.0
+
+# Environment & Security
+python-dotenv==1.0.0
+django-cors-headers==4.4.0
+
+# File Handling & Storage
+Pillow==10.4.0
+django-storages==1.14.4
+boto3==1.35.24
+
+# Payment Processing
+stripe==8.2.0
+
+# Development & Testing
+pytest==7.4.3
+pytest-django==4.7.0
+factory-boy==3.3.0
+
+# Admin Interface Enhancement
+django-jazzmin==2.6.0
+
+# Django Extensions
+django-extensions==3.2.3
+django-filter==23.5
+
+# Code Quality
+black==23.12.0
+flake8==6.1.0
