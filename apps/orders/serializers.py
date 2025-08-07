@@ -10,8 +10,8 @@ class ShippingMethodSerializer(serializers.ModelSerializer):
     class Meta:
         model = ShippingMethod
         fields = [
-            'id', 'name', 'description', 'price', 'estimated_days',
-            'is_active', 'free_shipping_threshold'
+            'id', 'name', 'description', 'price', 'estimated_delivery_days',
+            'is_active', 'min_order_value', 'max_order_value'
         ]
 
 
@@ -22,9 +22,9 @@ class CouponSerializer(serializers.ModelSerializer):
     class Meta:
         model = Coupon
         fields = [
-            'id', 'code', 'discount_type', 'discount_value',
-            'minimum_order_amount', 'maximum_discount_amount',
-            'usage_limit', 'usage_count', 'valid_from', 'valid_until',
+            'id', 'code', 'name', 'description', 'coupon_type', 'value',
+            'minimum_order_amount', 'usage_limit', 'used_count', 
+            'usage_limit_per_customer', 'valid_from', 'valid_until',
             'applicable_products', 'applicable_categories', 'is_active'
         ]
 
@@ -48,7 +48,7 @@ class CouponValidationSerializer(serializers.Serializer):
         order_total = attrs.get('order_total', Decimal('0.00'))
 
         # Check if coupon is valid
-        if not coupon.is_valid():
+        if not coupon.is_valid:
             raise serializers.ValidationError("Coupon has expired or is not yet valid.")
 
         # Check minimum order amount
@@ -97,18 +97,16 @@ class OrderListSerializer(serializers.ModelSerializer):
 class OrderDetailSerializer(serializers.ModelSerializer):
     """Order detail serializer with complete information."""
     items = OrderItemSerializer(many=True, read_only=True)
-    coupon = CouponSerializer(read_only=True)
-    shipping_method = ShippingMethodSerializer(read_only=True)
     
     class Meta:
         model = Order
         fields = [
             'id', 'order_number', 'status', 'payment_status',
-            'payment_method', 'payment_intent_id', 'subtotal',
+            'payment_method', 'stripe_payment_intent_id', 'subtotal',
             'tax_amount', 'shipping_cost', 'discount_amount',
-            'total_amount', 'currency', 'shipping_address',
-            'billing_address', 'items', 'coupon', 'shipping_method',
-            'notes', 'created_at', 'updated_at'
+            'total_amount', 'shipping_address',
+            'billing_address', 'items', 'shipping_method',
+            'customer_notes', 'created_at', 'updated_at'
         ]
 
 
@@ -121,7 +119,7 @@ class OrderCreateSerializer(serializers.ModelSerializer):
         model = Order
         fields = [
             'shipping_address', 'billing_address', 'shipping_method',
-            'items', 'coupon_code', 'notes'
+            'items', 'coupon_code', 'customer_notes'
         ]
 
     def validate_items(self, value):
@@ -142,7 +140,7 @@ class OrderCreateSerializer(serializers.ModelSerializer):
         if value:
             try:
                 coupon = Coupon.objects.get(code=value.upper(), is_active=True)
-                if not coupon.is_valid():
+                if not coupon.is_valid:
                     raise serializers.ValidationError("Coupon has expired or is not yet valid.")
                 return value.upper()
             except Coupon.DoesNotExist:

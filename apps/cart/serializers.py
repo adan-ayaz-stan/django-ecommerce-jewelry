@@ -47,7 +47,7 @@ class AddToCartSerializer(serializers.Serializer):
     quantity = serializers.IntegerField(min_value=1, default=1)
 
     def validate_product_id(self, value):
-        from apps.products.models import Product
+        from products.models import Product
         try:
             product = Product.objects.get(id=value, is_active=True)
             self.context['product'] = product
@@ -57,7 +57,7 @@ class AddToCartSerializer(serializers.Serializer):
 
     def validate_product_variant_id(self, value):
         if value:
-            from apps.products.models import ProductVariant
+            from products.models import ProductVariant
             try:
                 variant = ProductVariant.objects.get(id=value, is_active=True)
                 self.context['product_variant'] = variant

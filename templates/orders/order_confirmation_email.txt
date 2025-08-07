@@ -1,0 +1,51 @@
+{{ site_name }} - Order Confirmation
+
+Dear {{ order.user.first_name|default:order.user.username }},
+
+Thank you for your order! We've received your order and are processing it.
+
+ORDER DETAILS:
+==============
+Order Number: {{ order.order_number }}
+Order Date: {{ order.created_at|date:"F d, Y g:i A" }}
+Status: {{ order.get_status_display }}
+
+{% if order.shipping_address %}
+SHIPPING ADDRESS:
+=================
+{{ order.shipping_address.address_line_1 }}
+{% if order.shipping_address.address_line_2 %}{{ order.shipping_address.address_line_2 }}{% endif %}
+{{ order.shipping_address.city }}, {{ order.shipping_address.state }} {{ order.shipping_address.postal_code }}
+{{ order.shipping_address.country }}
+
+{% endif %}
+ORDER ITEMS:
+============
+{% for item in order.items.all %}
+• {{ item.product.name }} (SKU: {{ item.product.sku }})
+  Quantity: {{ item.quantity }}
+  Price: ${{ item.price|floatformat:2 }}
+  Total: ${{ item.price|floatformat:2 }}
+
+{% endfor %}
+ORDER SUMMARY:
+==============
+Subtotal: ${{ items_total|floatformat:2 }}
+{% if order.shipping_cost %}Shipping: ${{ order.shipping_cost|floatformat:2 }}{% endif %}
+{% if order.tax_amount %}Tax: ${{ order.tax_amount|floatformat:2 }}{% endif %}
+Total: ${{ order.total|floatformat:2 }}
+
+WHAT'S NEXT:
+============
+We're processing your order and will send you a shipping confirmation email once your items are on their way.
+
+You can track your order status at: {{ site_url }}/orders/{{ order.id }}/
+
+If you have any questions about your order, please contact us at support@{{ site_name|lower }}.com
+
+Thank you for shopping with {{ site_name }}!
+
+Best regards,
+The {{ site_name }} Team
+
+© {% now "Y" %} {{ site_name }}. All rights reserved.

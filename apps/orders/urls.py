@@ -15,4 +15,5 @@ urlpatterns = [
     path('stripe-webhook/', views.StripeWebhookView.as_view(), name='stripe-webhook'),
     path('shipping-methods/', views.ShippingMethodListView.as_view(), name='shipping-methods'),
     path('validate-coupon/', views.ValidateCouponView.as_view(), name='validate-coupon'),
+    # path('<uuid:order_id>/refund/', views.RefundView.as_view(), name='refund-order'),
 ]

@@ -1,0 +1,56 @@
+{{ site_name }} - Order Status Update
+
+Dear {{ order.user.first_name|default:order.user.username }},
+
+Good news! Your order status has been updated.
+
+ORDER UPDATE:
+=============
+Order Number: {{ order.order_number }}
+Status changed from: {{ old_status|capfirst }}
+New status: {{ new_status|capfirst }}
+Updated on: {% now "F d, Y g:i A" %}
+
+{% if new_status == 'processing' %}
+WHAT'S HAPPENING NOW:
+====================
+Your order is now being prepared for shipment. We're carefully packaging your items to ensure they arrive in perfect condition.
+
+{% elif new_status == 'shipped' %}
+YOUR ORDER IS ON ITS WAY:
+=========================
+Your package has been shipped and is currently in transit. You should receive it within the estimated delivery timeframe.
+
+{% if order.tracking_number %}
+Tracking Number: {{ order.tracking_number }}
+{% endif %}
+
+{% elif new_status == 'delivered' %}
+YOUR ORDER HAS BEEN DELIVERED:
+==============================
+Your package has been successfully delivered. We hope you love your purchase!
+
+If you have any issues with your order, please don't hesitate to contact us.
+
+{% endif %}
+
+ORDER DETAILS:
+==============
+You can track your order status and view full order details at:
+{{ site_url }}/orders/{{ order.id }}/
+
+{% if new_status == 'delivered' %}
+We'd love to hear about your experience! Please consider leaving a review:
+{{ site_url }}/products/{{ order.items.first.product.id }}/review/
+
+{% endif %}
+NEED HELP?
+==========
+If you have any questions about your order, please contact us at support@{{ site_name|lower }}.com
+
+Thank you for choosing {{ site_name }}!
+
+Best regards,
+The {{ site_name }} Team
+
+© {% now "Y" %} {{ site_name }}. All rights reserved.
