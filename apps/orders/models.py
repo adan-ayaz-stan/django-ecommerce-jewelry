@@ -326,3 +326,57 @@ class ShippingMethod(models.Model):
             return False
         
         return True
+
+
+class Payment(models.Model):
+    """Payment model for tracking payments."""
+    
+    class PaymentStatus(models.TextChoices):
+        PENDING = 'PENDING', 'Pending'
+        COMPLETED = 'COMPLETED', 'Completed'
+        FAILED = 'FAILED', 'Failed'
+        CANCELLED = 'CANCELLED', 'Cancelled'
+        REFUNDED = 'REFUNDED', 'Refunded'
+        PARTIALLY_REFUNDED = 'PARTIALLY_REFUNDED', 'Partially Refunded'
+    
+    class PaymentMethod(models.TextChoices):
+        CARD = 'CARD', 'Credit Card'
+        PAYPAL = 'PAYPAL', 'PayPal'
+        BANK_TRANSFER = 'BANK_TRANSFER', 'Bank Transfer'
+        CASH_ON_DELIVERY = 'COD', 'Cash on Delivery'
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='payments')
+    
+    # Payment details
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    currency = models.CharField(max_length=3, default='USD')
+    payment_method = models.CharField(
+        max_length=20,
+        choices=PaymentMethod.choices,
+        default=PaymentMethod.CARD
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.PENDING
+    )
+    
+    # Stripe-specific fields
+    stripe_payment_intent_id = models.CharField(max_length=255, blank=True, unique=True)
+    stripe_charge_id = models.CharField(max_length=255, blank=True)
+    stripe_refund_id = models.CharField(max_length=255, blank=True)
+    
+    # Additional fields
+    transaction_fee = models.DecimalField(max_digits=10, decimal_places=2, default=Decimal('0.00'))
+    failure_reason = models.TextField(blank=True)
+    notes = models.TextField(blank=True)
+    
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"Payment {self.id} - {self.order.order_number} - {self.amount} {self.currency}"

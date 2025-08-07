@@ -1,25 +1,10 @@
-# Jewelry Ecommerce Store
+# 💎 Django Jewelry Store API
 
-## Overview
+A comprehensive, production-ready Django REST API for an ecommerce jewelry store with authentication, payments, background tasks, and complete testing suite.
 
-Welcome to the Jewelry Ecommerce Store project! This project is a web application built using the Django framework that serves as an online platform for browsing and purchasing jewelry items. The store will feature a wide range of jewelry collections including rings, necklaces, bracelets, and more.
-
-## Features
-
-- **User Authentication and Authorization**: Secure user registration, login, and profile management.
-- **Product Catalog**: Browse and search through an extensive catalog of jewelry items with detailed descriptions and images.
-- **Shopping Cart**: Add items to a shopping cart and proceed to checkout.
-- **Payment Gateway Integration**: Seamless integration with popular payment gateways for secure transactions.
-- **Order Management**: View order history and track order status.
-- **Admin Dashboard**: Manage products, categories, orders, and users from an intuitive admin interface.
-- **Responsive Design**: Optimized for both desktop and mobile devices.
-
-## Possible Libraries
-
-- **Django**: The core web framework used for building the application.
-- **Django Rest Framework**: For building RESTful APIs.
-- **Celery**: For handling asynchronous tasks and background processing.
-- **Stripe**: For payment processing.
-- **Bootstrap or Tailwind CSS**: For styling and responsive design.
-- **Pillow**: For image processing.
-- **pytest or unittest**: For testing the application.
+![Django](https://img.shields.io/badge/Django-5.0.9-green)
+![DRF](https://img.shields.io/badge/DRF-3.15.2-blue)
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![Celery](https://img.shields.io/badge/Celery-5.4.0-red)
+![Stripe](https://img.shields.io/badge/Stripe-11.2.0-purple)
+![Test Coverage](https://img.shields.io/badge/Coverage-80%25+-brightgreen)

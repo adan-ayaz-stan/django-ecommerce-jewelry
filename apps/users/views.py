@@ -9,14 +9,20 @@ from django.contrib.auth.tokens import default_token_generator
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.utils.encoding import force_bytes, force_str
 from django.core.mail import send_mail
+from django.template.loader import render_to_string
 from django.conf import settings
 from django.shortcuts import get_object_or_404
+from django.contrib.sites.shortcuts import get_current_site
+import logging
 from .models import User, Profile
 from .serializers import (
     UserSerializer, UserRegistrationSerializer, UserLoginSerializer,
     ProfileSerializer, PasswordChangeSerializer, PasswordResetRequestSerializer,
     PasswordResetConfirmSerializer
 )
+from .tasks import send_welcome_email, send_verification_email, send_password_reset_email
+
+logger = logging.getLogger(__name__)
 
 
 class UserViewSet(viewsets.ModelViewSet):
@@ -117,13 +123,29 @@ class RegisterView(APIView):
         # Generate JWT tokens
         refresh = RefreshToken.for_user(user)
         
+        # Send welcome email with verification link asynchronously
+        try:
+            # Generate verification token
+            token = default_token_generator.make_token(user)
+            
+            # Send welcome email asynchronously
+            send_welcome_email.delay(user.id)
+            
+            # Send verification email asynchronously
+            send_verification_email.delay(user.id, token)
+            
+            logger.info(f"Queued welcome and verification emails for {user.email}")
+            
+        except Exception as e:
+            logger.error(f"Failed to queue welcome emails: {str(e)}")
+        
         return Response({
             'user': UserSerializer(user).data,
             'tokens': {
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
             },
-            'message': 'User registered successfully.'
+            'message': 'User registered successfully. Please check your email to verify your account.'
         }, status=status.HTTP_201_CREATED)
 
 
@@ -153,8 +175,40 @@ class VerifyEmailView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
-        # Placeholder for email verification logic
-        return Response({"message": "Email verification endpoint"})
+        uid = request.data.get('uid')
+        token = request.data.get('token')
+        
+        if not uid or not token:
+            return Response(
+                {'error': 'UID and token are required.'}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            # Decode user ID
+            user_id = force_str(urlsafe_base64_decode(uid))
+            user = User.objects.get(pk=user_id)
+            
+            # Verify token
+            if default_token_generator.check_token(user, token):
+                user.is_email_verified = True
+                user.save()
+                
+                return Response({
+                    'message': 'Email verified successfully.',
+                    'is_verified': True
+                })
+            else:
+                return Response(
+                    {'error': 'Invalid or expired token.'}, 
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+                
+        except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+            return Response(
+                {'error': 'Invalid verification link.'}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
 
 class ResendVerificationView(APIView):
@@ -162,8 +216,54 @@ class ResendVerificationView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request):
-        # Placeholder for resend verification logic
-        return Response({"message": "Resend verification endpoint"})
+        user = request.user
+        
+        if user.is_email_verified:
+            return Response(
+                {'message': 'Email is already verified.'}, 
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            # Generate verification token
+            token = default_token_generator.make_token(user)
+            uid = urlsafe_base64_encode(force_bytes(user.pk))
+            
+            # Create verification URL
+            verification_url = f"http://localhost:3000/verify-email/{uid}/{token}/"
+            
+            # Send verification email
+            context = {
+                'user': user,
+                'verification_url': verification_url,
+                'site_name': 'Jewelry Store'
+            }
+            
+            subject = 'Verify Your Email Address'
+            message = render_to_string('users/verification_email.txt', context)
+            html_message = render_to_string('users/verification_email.html', context)
+            
+            send_mail(
+                subject=subject,
+                message=message,
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[user.email],
+                html_message=html_message,
+                fail_silently=False,
+            )
+            
+            logger.info(f"Verification email sent to {user.email}")
+            
+            return Response({
+                'message': 'Verification email sent successfully.'
+            })
+            
+        except Exception as e:
+            logger.error(f"Failed to send verification email: {str(e)}")
+            return Response(
+                {'error': 'Failed to send verification email.'}, 
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 
 class ChangePasswordView(APIView):
@@ -193,19 +293,31 @@ class PasswordResetRequestView(APIView):
         serializer.is_valid(raise_exception=True)
         
         email = serializer.validated_data['email']
-        user = User.objects.get(email=email)
         
-        # Generate password reset token
-        token = default_token_generator.make_token(user)
-        uid = urlsafe_base64_encode(force_bytes(user.pk))
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            # Don't reveal if email exists or not
+            return Response({
+                'message': 'If an account with this email exists, a password reset link has been sent.'
+            })
         
-        # Send password reset email (placeholder)
-        reset_url = f"http://localhost:3000/reset-password/{uid}/{token}/"
+        try:
+            # Generate password reset token
+            token = default_token_generator.make_token(user)
+            
+            # Send password reset email asynchronously
+            send_password_reset_email.delay(user.id, token)
+            
+            logger.info(f"Queued password reset email for {user.email}")
+            
+        except Exception as e:
+            logger.error(f"Failed to queue password reset email: {str(e)}")
+            # Still return success to not reveal email existence
         
-        # In production, you would send actual email
-        print(f"Password reset URL: {reset_url}")
-        
-        return Response({'message': 'Password reset email sent.'})
+        return Response({
+            'message': 'If an account with this email exists, a password reset link has been sent.'
+        })
 
 
 class PasswordResetConfirmView(APIView):

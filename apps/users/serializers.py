@@ -11,12 +11,10 @@ class ProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = Profile
         fields = [
-            'phone_number', 'date_of_birth', 'gender', 'avatar',
-            'default_shipping_address', 'default_billing_address',
-            'marketing_preferences', 'preferred_currency',
-            'preferred_language', 'timezone'
+            'avatar', 'bio', 'shipping_address', 'billing_address',
+            'newsletter_subscription', 'created_at', 'updated_at'
         ]
-        read_only_fields = ['avatar']
+        read_only_fields = ['created_at', 'updated_at']
 
 
 class UserRegistrationSerializer(serializers.ModelSerializer):

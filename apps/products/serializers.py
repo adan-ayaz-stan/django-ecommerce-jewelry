@@ -32,7 +32,7 @@ class ProductImageSerializer(serializers.ModelSerializer):
     
     class Meta:
         model = ProductImage
-        fields = ['id', 'image', 'alt_text', 'is_primary', 'order']
+        fields = ['id', 'image', 'alt_text', 'is_featured', 'order']
 
 
 class ProductVariantSerializer(serializers.ModelSerializer):
@@ -41,8 +41,8 @@ class ProductVariantSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductVariant
         fields = [
-            'id', 'sku', 'size', 'color', 'material', 'weight',
-            'price', 'sale_price', 'stock_quantity', 'is_active'
+            'id', 'type', 'name', 'value', 'price_adjustment', 
+            'stock', 'sku_suffix', 'is_active'
         ]
 
 
@@ -58,12 +58,12 @@ class ProductListSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             'id', 'name', 'slug', 'category', 'primary_image',
-            'price', 'sale_price', 'price_range', 'is_featured',
+            'price', 'compare_price', 'price_range', 'is_featured',
             'average_rating', 'review_count', 'created_at'
         ]
 
     def get_primary_image(self, obj):
-        primary_image = obj.images.filter(is_primary=True).first()
+        primary_image = obj.images.filter(is_featured=True).first()
         if primary_image:
             return ProductImageSerializer(primary_image).data
         return None
@@ -71,14 +71,14 @@ class ProductListSerializer(serializers.ModelSerializer):
     def get_price_range(self, obj):
         variants = obj.variants.filter(is_active=True)
         if variants.exists():
-            prices = [v.sale_price or v.price for v in variants]
+            prices = [obj.price + (v.price_adjustment or 0) for v in variants]
             return {
                 'min_price': min(prices),
                 'max_price': max(prices)
             }
         return {
-            'min_price': obj.sale_price or obj.price,
-            'max_price': obj.sale_price or obj.price
+            'min_price': obj.price,
+            'max_price': obj.price
         }
 
     def get_average_rating(self, obj):
@@ -101,10 +101,10 @@ class ProductDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Product
         fields = [
-            'id', 'name', 'slug', 'description', 'category', 'sku',
-            'price', 'sale_price', 'stock_quantity', 'weight',
-            'dimensions', 'material', 'care_instructions',
-            'images', 'variants', 'is_active', 'is_featured',
+            'id', 'name', 'slug', 'description', 'short_description', 'category', 'sku',
+            'price', 'compare_price', 'cost_price', 'stock', 'low_stock_threshold',
+            'weight', 'dimensions', 'material', 'barcode',
+            'images', 'variants', 'is_active', 'is_featured', 'is_digital', 'requires_shipping',
             'meta_title', 'meta_description', 'average_rating',
             'review_count', 'reviews', 'in_stock', 'created_at', 'updated_at'
         ]
@@ -120,7 +120,7 @@ class ProductDetailSerializer(serializers.ModelSerializer):
         return obj.reviews.filter(is_approved=True).count()
 
     def get_in_stock(self, obj):
-        return obj.in_stock()
+        return obj.is_in_stock
 
 
 class ReviewSerializer(serializers.ModelSerializer):
